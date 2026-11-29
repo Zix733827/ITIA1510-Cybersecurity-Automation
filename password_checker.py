@@ -343,6 +343,34 @@ def save_history(history, filepath):
     with open(filepath, "w") as f:
         json.dump(history, f, indent=2)
 
+def is_valid_account_name(name):
+    # A length limit catches most planted text because instructions are usually longer than account names.
+    if len(name) > 30:
+        return False
+
+    for character in name:
+        if not (character.isalnum() or character == " " or character == "-"):
+            return False
+
+    return True
+
+def find_planted_lines(filepath):
+    suspicious_lines = []
+
+    with open(filepath, "r") as f:
+        # Count blank lines so line numbers match those shown in an editor.
+        for line_number, line in enumerate(f, start=1):
+            if line.strip() != "":
+                account = line.split(",")[0]
+
+                if not is_valid_account_name(account):
+                    suspicious_lines.append({
+                        "line": line_number,
+                        "account": account
+                    })
+
+    return suspicious_lines
+
 if __name__ == '__main__':
     credentials = load_credentials("credentials.txt")
     known_breached = load_breached("breached.txt")
@@ -448,3 +476,12 @@ if __name__ == '__main__':
 
     entries = read_audit_log(AUDIT_LOG)
     print(f"{AUDIT_LOG} holds {len(entries)} entries")
+
+    # The audit still reads only credentials.txt to keep planted text out of the normal audit.
+    suspicious = {
+        "credentials.txt": find_planted_lines("credentials.txt"),
+        "attack_credentials.txt": find_planted_lines("attack_credentials.txt")
+    }
+
+    with open("suspicious_lines.json", "w") as f:
+        json.dump(suspicious, f, indent=2)
