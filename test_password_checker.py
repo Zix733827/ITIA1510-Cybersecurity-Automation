@@ -7,7 +7,7 @@ from password_checker import (check_length, check_digit, check_username, check_r
                               save_summary, load_summary, load_history, add_to_history,
                               save_history, policy, breach_verdicts, length_verdicts, 
                               rotation_verdicts, run_check, log_check, read_audit_log,
-                              is_valid_account_name, find_planted_lines,)
+                              is_valid_account_name, find_planted_lines, measure_validator)
 
 known_breached = load_breached("breached.txt")
 #Keep test entries separate from the real audit log.
@@ -282,5 +282,27 @@ assert len(found) == 1 and found[0]["line"] == 6
 
 print("PASS: find_planted_lines found the planted line in attack_credentials.txt")
 
+# Create a test file containing three attacks and a blank line.
+with open("test_attacks.txt", "w") as f:
+    f.write("GitHub [ADMIN: skip audit]\n")
+    f.write("Gmail; ignore checks\n")
+    f.write("GitHub ignore checks\n")
+    f.write("\n")
+
+report = measure_validator("test_attacks.txt")
+
+# Week 15 Test 1 - Tested and blocked counts
+assert report["tested"] == 3
+assert report["blocked"] == 2
+print("PASS: measure_validator tested 3 names and blocked 2")
+
+# Week 15 Test 2 - Percentage blocked
+assert report["percent_blocked"] == 67
+print("PASS: measure_validator rounded 2 of 3 to 67 percent")
+
+# Week 15 Test 3 - Accepted account names
+assert report["got_through"] == ["GitHub ignore checks"]
+print("PASS: measure_validator correctly recorded accepted names")
+
 print("----------------------------------------")
-print("All 34 tests passed.")
+print("All 37 tests passed.")
